@@ -1,7 +1,9 @@
 {
-  "id": "com.example.my_mod",
-  "name": "My Mod",
-  "version": "@PROJECT_VERSION@",
-  "author": "You",
-  "description": "An example Dusklight mod"
+  "id": "com.mael73a.navi_companion",
+  "name": "Navi Companion",
+  "version": "1.0.0",
+  "author": "mael73a",
+  "description": "Navi from Ocarina of Time accompanies Link with blue light and fairy sounds.",
+  "icon": "res/icon.png",
+  "banner": "res/banner.png"
 }
