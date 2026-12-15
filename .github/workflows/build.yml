@@ -76,11 +76,12 @@ jobs:
           pattern: mod-*
           path: dist
 
-      - name: Install symgen
+           - name: Install symgen
         run: |
           curl -fsSL -o symgen \
             "https://github.com{SYMGEN_VERSION}/symgen-linux-x86_64"
           chmod +x symgen
+
 
       - name: Merge bundles
         run: |
