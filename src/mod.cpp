@@ -3,7 +3,7 @@
 #endif
 
 #include "mods/service.hpp"
-#include "mods/svc/hook.hpp"
+#include "mods/svc/hook.h"
 #include "mods/svc/log.h"
 
 #include "d/actor/d_a_player.h"
@@ -91,8 +91,9 @@ static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isAi
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
 }
 
-static void onAttentionDraw(dAttention_c* att);
-static mods::Hook<&dAttention_c::Draw> s_attHook(onAttentionDraw);
+using AttDrawFn = void (*)(dAttention_c*);
+static AttDrawFn s_origAttDraw = nullptr;
+static HookHandle s_attHookHandle = 0;
 
 static void onAttentionDraw(dAttention_c* att) {
     if (att == nullptr) return;
@@ -120,16 +121,23 @@ static void onAttentionDraw(dAttention_c* att) {
         drawClawshotTriangles(aimPos, false, true);
     }
 
-    s_attHook.original(att);
+    if (s_origAttDraw != nullptr) {
+        s_origAttDraw(att);
+    }
 }
 
 extern "C" {
 
 MOD_EXPORT ModResult mod_initialize(ModError*) {
-    if (mods::hook::install(svc_hook) != MOD_OK) {
-        svc_log->error(mod_ctx, "Error al instalar el hook de dAttention_c::Draw");
+    auto fnPtr = &dAttention_c::Draw;
+    void* targetAddr = *reinterpret_cast<void**>(&fnPtr);
+
+    if (svc_hook->add_hook(mod_ctx, targetAddr, reinterpret_cast<void*>(onAttentionDraw),
+                           reinterpret_cast<void**>(&s_origAttDraw), &s_attHookHandle) != MOD_OK) {
+        svc_log->error(mod_ctx, "Error al enganchar dAttention_c::Draw");
         return MOD_ERROR;
     }
+
     svc_log->info(mod_ctx, "Clawshot Reticle & Aim hook active");
     return MOD_OK;
 }
@@ -139,6 +147,10 @@ MOD_EXPORT ModResult mod_update(ModError*) {
 }
 
 MOD_EXPORT ModResult mod_shutdown(ModError*) {
+    if (s_attHookHandle != 0) {
+        svc_hook->remove_hook(mod_ctx, s_attHookHandle);
+        s_attHookHandle = 0;
+    }
     return MOD_OK;
 }
 
