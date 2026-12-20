@@ -3,7 +3,7 @@
   "name": "Clawshot Reticle & Aim",
   "version": "1.0.0",
   "author": "mael73a",
-  "description": "Clawshot 3-triangle lock-on reticle and aiming sight for Bow and Slingshot.",
+  "description": "Replaces the Z/L lock-on arrow with the Clawshot 3-triangle reticle and adds the aiming sight to the Bow and Slingshot.",
   "icon": "res/icon.png",
   "banner": "res/banner.png"
 }
