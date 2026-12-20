@@ -118,7 +118,7 @@ MOD_EXPORT ModResult mod_update(ModError*) {
     // 2. Mira del Zarpa al apuntar en primera persona con Arco o Tirachinas
     const bool isAimingBowOrSlingshot =
         (alink->mProcID == daAlink_c::PROC_BOW_SUBJECT) ||
-        (alink->mProcID == daAlink_c::PROC_PACHINKO_SUBJECT);
+        (alink->mProcID == daAlink_c::PROC_BOW_MOVE);
 
     if (isAimingBowOrSlingshot) {
         const f32 yawRad = alink->shape_angle.y * (3.14159265f / 32768.0f);
