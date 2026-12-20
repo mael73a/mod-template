@@ -78,9 +78,9 @@ jobs:
 
       - name: Install symgen
         run: |
-          BASE="https://github.com"
-          FILE="releases/download/${SYMGEN_VERSION}/symgen-linux-x86_64"
-          curl -fsSL -o symgen "${BASE}/${FILE}"
+          OWNER="encounter"
+          REPO="symgen"
+          curl -fsSL -o symgen "https://github.com{OWNER}/${REPO}/releases/download/${SYMGEN_VERSION}/symgen-linux-x86_64"
           chmod +x symgen
 
       - name: Merge bundles
