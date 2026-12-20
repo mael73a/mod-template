@@ -1,7 +1,3 @@
-#ifdef __cplusplus
-#undef NULL
-#define NULL nullptr
-#endif
 
 #include "mods/service.hpp"
 #include "mods/svc/hook.h"
