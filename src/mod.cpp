@@ -3,7 +3,7 @@
 #endif
 
 #include "mods/service.hpp"
-#include "mods/svc/hook.h"
+#include "mods/svc/hook.hpp"
 #include "mods/svc/log.h"
 
 #include "d/actor/d_a_player.h"
@@ -20,7 +20,6 @@ DEFINE_MOD();
 IMPORT_SERVICE(LogService, svc_log);
 IMPORT_SERVICE(HookService, svc_hook);
 
-static HookHandle s_attDrawHook = 0;
 static s16 s_triAngle = 0;
 
 static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isAiming) {
@@ -92,21 +91,18 @@ static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isAi
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
 }
 
-// Se ejecuta justo en el momento en que el juego dibuja el sistema de apuntado en pantalla
 static void onAttentionDraw(dAttention_c* att) {
     if (att == nullptr) return;
 
-    // 1. Si estamos apuntando con Z/L, dibujamos nuestros 3 triángulos en lugar de la flecha normal
     if (att->LockonTruth()) {
         fopAc_ac_c* target = att->LockonTarget(0);
         if (target != nullptr) {
             const bool isEnemy = (fopAcM_IsActor(target) && target->group == fopAc_ENEMY_e);
             drawClawshotTriangles(target->attention_info.position, isEnemy, false);
-            return; // Evita que se dibuje la flecha estándar encima
+            return;
         }
     }
 
-    // 2. Si Link está en vista en primera persona (Arco, Resortera, etc.), proyectamos la mira
     daPy_py_c* player = daPy_getPlayerActorClass();
     if (player != nullptr && dComIfGp_checkPlayerStatus0(0, 0x00002000)) {
         const s16 yaw = player->shape_angle.y;
@@ -119,18 +115,16 @@ static void onAttentionDraw(dAttention_c* att) {
         drawClawshotTriangles(aimPos, false, true);
     }
 
-    // Llamar al dibujado original cuando no hay fijado Z/L activo
-    mods::hook::call_original<void>(s_attDrawHook, att);
+    mods::hook::call_original<void>(onAttentionDraw, att);
 }
+
+static mods::Hook s_attHook;
 
 extern "C" {
 
 MOD_EXPORT ModResult mod_initialize(ModError*) {
-    if (mods::hook::attach(svc_hook, &dAttention_c::Draw, onAttentionDraw, &s_attDrawHook) != MOD_OK) {
-        svc_log->error(mod_ctx, "No se pudo enganchar dAttention_c::Draw");
-        return MOD_ERROR;
-    }
-    svc_log->info(mod_ctx, "Clawshot Reticle & Aim hook active");
+    s_attHook = mods::hook::install(svc_hook, &dAttention_c::Draw, onAttentionDraw);
+    svc_log->info(mod_ctx, "Clawshot Reticle & Aim hook initialized");
     return MOD_OK;
 }
 
@@ -139,10 +133,7 @@ MOD_EXPORT ModResult mod_update(ModError*) {
 }
 
 MOD_EXPORT ModResult mod_shutdown(ModError*) {
-    if (s_attDrawHook) {
-        mods::hook::detach(svc_hook, s_attDrawHook);
-        s_attDrawHook = 0;
-    }
+    s_attHook.reset();
     return MOD_OK;
 }
 
