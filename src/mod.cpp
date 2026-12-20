@@ -18,13 +18,13 @@ IMPORT_SERVICE(HookService, svc_hook);
 
 static s16 s_triAngle = 0;
 
-static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isHookable) {
+static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isAiming) {
     s_triAngle += 512;
 
     GXColor triColor;
     if (isEnemy) {
         triColor = { 255, 45, 35, 230 };
-    } else if (isHookable) {
+    } else if (isAiming) {
         triColor = { 255, 200, 20, 230 };
     } else {
         triColor = { 40, 210, 255, 230 };
@@ -101,7 +101,7 @@ MOD_EXPORT ModResult mod_update(ModError*) {
         return MOD_OK;
     }
 
-    // 1. Dibujar los 3 triángulos del Zarpa al fijar objetivo con Z/L
+    // 1. Dibujar los 3 triángulos al apuntar con Z/L
     if (att->LockonTruth()) {
         fopAc_ac_c* target = att->LockonTarget(0);
         if (target != nullptr) {
@@ -111,8 +111,8 @@ MOD_EXPORT ModResult mod_update(ModError*) {
         }
     }
 
-    // 2. Mira del Zarpa al apuntar en primera persona con Arco o Tirachinas
-    if (player->checkPlayerFly() == false && dComIfGp_checkPlayerStatus0(0, 0x00002000)) {
+    // 2. Mira del Zarpa al apuntar en primera persona con Arco o Resortera
+    if (dComIfGp_checkPlayerStatus0(0, 0x00002000)) {
         const s16 yaw = player->shape_angle.y;
         const f32 dist = 400.0f;
 
