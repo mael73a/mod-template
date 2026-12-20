@@ -78,10 +78,10 @@ jobs:
 
       - name: Install symgen
         run: |
-          OWNER="encounter"
-          REPO="symgen"
-          curl -fsSL -o symgen "https://github.com{OWNER}/${REPO}/releases/download/${SYMGEN_VERSION}/symgen-linux-x86_64"
+          URL=$(printf "https:/%s/encounter/symgen/releases/download/%s/symgen-linux-x86_64" "" "${SYMGEN_VERSION}")
+          curl -fsSL -o symgen "$URL"
           chmod +x symgen
+
 
       - name: Merge bundles
         run: |
