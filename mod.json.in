@@ -1,7 +1,9 @@
 {
-  "id": "com.example.my_mod",
-  "name": "My Mod",
-  "version": "@PROJECT_VERSION@",
-  "author": "You",
-  "description": "An example Dusklight mod"
+  "id": "com.mael73a.clawshot_reticle",
+  "name": "Clawshot Reticle & Aim",
+  "version": "1.0.0",
+  "author": "mael73a",
+  "description": "Replaces the Z/L lock-on arrow with the Clawshot 3-triangle reticle and enables the Clawshot aiming sight for the Bow and Slingshot.",
+  "icon": "res/icon.png",
+  "banner": "res/banner.png"
 }
