@@ -91,9 +91,13 @@ static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isAi
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
 }
 
+static void onAttentionDraw(dAttention_c* att);
+static mods::Hook<&dAttention_c::Draw> s_attHook(onAttentionDraw);
+
 static void onAttentionDraw(dAttention_c* att) {
     if (att == nullptr) return;
 
+    // 1. Reemplaza la flecha de Z/L por los 3 triángulos del Zarpa
     if (att->LockonTruth()) {
         fopAc_ac_c* target = att->LockonTarget(0);
         if (target != nullptr) {
@@ -103,6 +107,7 @@ static void onAttentionDraw(dAttention_c* att) {
         }
     }
 
+    // 2. Activa la mira de 3 triángulos al apuntar en primera persona (Arco / Resortera)
     daPy_py_c* player = daPy_getPlayerActorClass();
     if (player != nullptr && dComIfGp_checkPlayerStatus0(0, 0x00002000)) {
         const s16 yaw = player->shape_angle.y;
@@ -115,16 +120,17 @@ static void onAttentionDraw(dAttention_c* att) {
         drawClawshotTriangles(aimPos, false, true);
     }
 
-    mods::hook::call_original<void>(onAttentionDraw, att);
+    s_attHook.original(att);
 }
-
-static mods::Hook s_attHook;
 
 extern "C" {
 
 MOD_EXPORT ModResult mod_initialize(ModError*) {
-    s_attHook = mods::hook::install(svc_hook, &dAttention_c::Draw, onAttentionDraw);
-    svc_log->info(mod_ctx, "Clawshot Reticle & Aim hook initialized");
+    if (mods::hook::install(svc_hook) != MOD_OK) {
+        svc_log->error(mod_ctx, "Error al instalar el hook de dAttention_c::Draw");
+        return MOD_ERROR;
+    }
+    svc_log->info(mod_ctx, "Clawshot Reticle & Aim hook active");
     return MOD_OK;
 }
 
@@ -133,7 +139,6 @@ MOD_EXPORT ModResult mod_update(ModError*) {
 }
 
 MOD_EXPORT ModResult mod_shutdown(ModError*) {
-    s_attHook.reset();
     return MOD_OK;
 }
 
