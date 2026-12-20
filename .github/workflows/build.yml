@@ -77,11 +77,11 @@ jobs:
           path: dist
 
       - name: Install symgen
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          URL=$(printf "https:/%s/encounter/symgen/releases/download/%s/symgen-linux-x86_64" "" "${SYMGEN_VERSION}")
-          curl -fsSL -o symgen "$URL"
+          gh release download "${SYMGEN_VERSION}" -R encounter/symgen -p "symgen-linux-x86_64" -O symgen
           chmod +x symgen
-
 
       - name: Merge bundles
         run: |
