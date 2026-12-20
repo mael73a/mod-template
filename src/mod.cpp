@@ -1,9 +1,7 @@
-
 #include "mods/service.hpp"
 #include "mods/svc/hook.h"
 #include "mods/svc/log.h"
 
-#include "d/actor/d_a_alink.h"
 #include "d/actor/d_a_player.h"
 #include "d/d_attention.h"
 #include "d/d_com_inf_game.h"
@@ -97,12 +95,13 @@ MOD_EXPORT ModResult mod_initialize(ModError*) {
 }
 
 MOD_EXPORT ModResult mod_update(ModError*) {
-    daAlink_c* alink = daAlink_getAlinkActorClass();
+    daPy_py_c* player = daPy_getPlayerActorClass();
     dAttention_c* att = dComIfGp_getAttention();
-    if (alink == nullptr || att == nullptr) {
+    if (player == nullptr || att == nullptr) {
         return MOD_OK;
     }
 
+    // 1. Dibujar los 3 triángulos del Zarpa al fijar objetivo con Z/L
     if (att->LockonTruth()) {
         fopAc_ac_c* target = att->LockonTarget(0);
         if (target != nullptr) {
@@ -112,20 +111,15 @@ MOD_EXPORT ModResult mod_update(ModError*) {
         }
     }
 
-    const bool isAimingBowOrSlingshot =
-        (alink->mProcID == daAlink_c::PROC_BOW_SUBJECT) ||
-        (alink->mProcID == daAlink_c::PROC_BOW_MOVE);
-
-    if (isAimingBowOrSlingshot) {
-        const s16 yaw = alink->shape_angle.y;
-        const s16 pitch = alink->mBodyAngle.x;
+    // 2. Mira del Zarpa al apuntar en primera persona con Arco o Tirachinas
+    if (player->checkPlayerFly() == false && dComIfGp_checkPlayerStatus0(0, 0x00002000)) {
+        const s16 yaw = player->shape_angle.y;
         const f32 dist = 400.0f;
-        const f32 cosPitch = cM_scos(pitch);
 
         cXyz aimPos(
-            alink->current.pos.x + cM_ssin(yaw) * cosPitch * dist,
-            alink->current.pos.y + 135.0f - cM_ssin(pitch) * dist,
-            alink->current.pos.z + cM_scos(yaw) * cosPitch * dist
+            player->current.pos.x + cM_ssin(yaw) * dist,
+            player->current.pos.y + 135.0f,
+            player->current.pos.z + cM_scos(yaw) * dist
         );
 
         bool aimingAtEnemy = false;
