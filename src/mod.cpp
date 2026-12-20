@@ -1,3 +1,8 @@
+#ifdef __cplusplus
+#undef NULL
+#define NULL nullptr
+#endif
+
 #include "mods/service.hpp"
 #include "mods/svc/hook.h"
 #include "mods/svc/log.h"
@@ -62,7 +67,7 @@ static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isHo
     GXLoadPosMtxImm(finalMtx, GX_PNMTX0);
 
     for (int i = 0; i < 3; i++) {
-        const s16 angle = static_cast<s16>(s_triAngle + (i * 21845)); // 120 grados en unidades del juego
+        const s16 angle = static_cast<s16>(s_triAngle + (i * 21845));
         const f32 cosA = cM_scos(angle);
         const f32 sinA = cM_ssin(angle);
 
@@ -102,7 +107,6 @@ MOD_EXPORT ModResult mod_update(ModError*) {
         return MOD_OK;
     }
 
-    // 1. Dibujar los 3 triángulos del Zarpa al fijar objetivo con Z/L
     if (att->LockonTruth()) {
         fopAc_ac_c* target = att->LockonTarget(0);
         if (target != nullptr) {
@@ -112,7 +116,6 @@ MOD_EXPORT ModResult mod_update(ModError*) {
         }
     }
 
-    // 2. Mira del Zarpa al apuntar en primera persona con Arco o Tirachinas
     const bool isAimingBowOrSlingshot =
         (alink->mProcID == daAlink_c::PROC_BOW_SUBJECT) ||
         (alink->mProcID == daAlink_c::PROC_BOW_MOVE);
