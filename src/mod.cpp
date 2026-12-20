@@ -1,5 +1,3 @@
-#include <cmath>
-
 #include "mods/service.hpp"
 #include "mods/svc/hook.h"
 #include "mods/svc/log.h"
@@ -19,11 +17,10 @@ DEFINE_MOD();
 IMPORT_SERVICE(LogService, svc_log);
 IMPORT_SERVICE(HookService, svc_hook);
 
-static f32 s_triAngle = 0.0f;
+static s16 s_triAngle = 0;
 
 static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isHookable) {
-    s_triAngle += 0.05f;
-    if (s_triAngle > 6.2831853f) s_triAngle -= 6.2831853f;
+    s_triAngle += 512;
 
     GXColor triColor;
     if (isEnemy) {
@@ -34,7 +31,7 @@ static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isHo
         triColor = { 40, 210, 255, 230 };
     }
 
-    const f32 radius = 26.0f + 4.0f * std::sin(s_triAngle * 2.0f);
+    const f32 radius = 26.0f + 4.0f * cM_ssin(s_triAngle * 2);
     const f32 triSize = 14.0f;
 
     GXClearVtxDesc();
@@ -65,9 +62,9 @@ static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isHo
     GXLoadPosMtxImm(finalMtx, GX_PNMTX0);
 
     for (int i = 0; i < 3; i++) {
-        const f32 angle = s_triAngle + (i * 2.0943951f);
-        const f32 cosA = std::cos(angle);
-        const f32 sinA = std::sin(angle);
+        const s16 angle = static_cast<s16>(s_triAngle + (i * 21845)); // 120 grados en unidades del juego
+        const f32 cosA = cM_scos(angle);
+        const f32 sinA = cM_ssin(angle);
 
         const f32 tipX = cosA * radius;
         const f32 tipY = sinA * radius;
@@ -121,14 +118,15 @@ MOD_EXPORT ModResult mod_update(ModError*) {
         (alink->mProcID == daAlink_c::PROC_BOW_MOVE);
 
     if (isAimingBowOrSlingshot) {
-        const f32 yawRad = alink->shape_angle.y * (3.14159265f / 32768.0f);
-        const f32 pitchRad = alink->mBodyAngle.x * (3.14159265f / 32768.0f);
+        const s16 yaw = alink->shape_angle.y;
+        const s16 pitch = alink->mBodyAngle.x;
         const f32 dist = 400.0f;
+        const f32 cosPitch = cM_scos(pitch);
 
         cXyz aimPos(
-            alink->current.pos.x + std::sin(yawRad) * std::cos(pitchRad) * dist,
-            alink->current.pos.y + 135.0f - std::sin(pitchRad) * dist,
-            alink->current.pos.z + std::cos(yawRad) * std::cos(pitchRad) * dist
+            alink->current.pos.x + cM_ssin(yaw) * cosPitch * dist,
+            alink->current.pos.y + 135.0f - cM_ssin(pitch) * dist,
+            alink->current.pos.z + cM_scos(yaw) * cosPitch * dist
         );
 
         bool aimingAtEnemy = false;
