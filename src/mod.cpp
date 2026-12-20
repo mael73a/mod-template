@@ -20,6 +20,7 @@ DEFINE_MOD();
 IMPORT_SERVICE(LogService, svc_log);
 IMPORT_SERVICE(HookService, svc_hook);
 
+static HookHandle s_attDrawHook = 0;
 static s16 s_triAngle = 0;
 
 static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isAiming) {
@@ -27,15 +28,15 @@ static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isAi
 
     GXColor triColor;
     if (isEnemy) {
-        triColor = { 255, 45, 35, 230 };
+        triColor = { 255, 45, 35, 240 };
     } else if (isAiming) {
-        triColor = { 255, 200, 20, 230 };
+        triColor = { 255, 200, 20, 240 };
     } else {
-        triColor = { 40, 210, 255, 230 };
+        triColor = { 40, 210, 255, 240 };
     }
 
-    const f32 radius = 26.0f + 4.0f * cM_ssin(s_triAngle * 2);
-    const f32 triSize = 14.0f;
+    const f32 radius = 28.0f + 4.0f * cM_ssin(s_triAngle * 2);
+    const f32 triSize = 15.0f;
 
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
@@ -91,54 +92,57 @@ static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isAi
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
 }
 
-extern "C" {
+// Se ejecuta justo en el momento en que el juego dibuja el sistema de apuntado en pantalla
+static void onAttentionDraw(dAttention_c* att) {
+    if (att == nullptr) return;
 
-MOD_EXPORT ModResult mod_initialize(ModError*) {
-    svc_log->info(mod_ctx, "Clawshot Reticle & Aim initialized");
-    return MOD_OK;
-}
-
-MOD_EXPORT ModResult mod_update(ModError*) {
-    daPy_py_c* player = daPy_getPlayerActorClass();
-    dAttention_c* att = dComIfGp_getAttention();
-    if (player == nullptr || att == nullptr) {
-        return MOD_OK;
-    }
-
-    // 1. Dibujar los 3 triángulos al apuntar con Z/L
+    // 1. Si estamos apuntando con Z/L, dibujamos nuestros 3 triángulos en lugar de la flecha normal
     if (att->LockonTruth()) {
         fopAc_ac_c* target = att->LockonTarget(0);
         if (target != nullptr) {
             const bool isEnemy = (fopAcM_IsActor(target) && target->group == fopAc_ENEMY_e);
-            cXyz center = target->attention_info.position;
-            drawClawshotTriangles(center, isEnemy, false);
+            drawClawshotTriangles(target->attention_info.position, isEnemy, false);
+            return; // Evita que se dibuje la flecha estándar encima
         }
     }
 
-    // 2. Mira del Zarpa al apuntar en primera persona con Arco o Resortera
-    if (dComIfGp_checkPlayerStatus0(0, 0x00002000)) {
+    // 2. Si Link está en vista en primera persona (Arco, Resortera, etc.), proyectamos la mira
+    daPy_py_c* player = daPy_getPlayerActorClass();
+    if (player != nullptr && dComIfGp_checkPlayerStatus0(0, 0x00002000)) {
         const s16 yaw = player->shape_angle.y;
-        const f32 dist = 400.0f;
-
+        const f32 dist = 350.0f;
         cXyz aimPos(
             player->current.pos.x + cM_ssin(yaw) * dist,
             player->current.pos.y + 135.0f,
             player->current.pos.z + cM_scos(yaw) * dist
         );
-
-        bool aimingAtEnemy = false;
-        if (att->LockonTruth()) {
-            fopAc_ac_c* t = att->LockonTarget(0);
-            aimingAtEnemy = (t != nullptr && fopAcM_IsActor(t) && t->group == fopAc_ENEMY_e);
-        }
-
-        drawClawshotTriangles(aimPos, aimingAtEnemy, true);
+        drawClawshotTriangles(aimPos, false, true);
     }
 
+    // Llamar al dibujado original cuando no hay fijado Z/L activo
+    mods::hook::call_original<void>(s_attDrawHook, att);
+}
+
+extern "C" {
+
+MOD_EXPORT ModResult mod_initialize(ModError*) {
+    if (mods::hook::attach(svc_hook, &dAttention_c::Draw, onAttentionDraw, &s_attDrawHook) != MOD_OK) {
+        svc_log->error(mod_ctx, "No se pudo enganchar dAttention_c::Draw");
+        return MOD_ERROR;
+    }
+    svc_log->info(mod_ctx, "Clawshot Reticle & Aim hook active");
+    return MOD_OK;
+}
+
+MOD_EXPORT ModResult mod_update(ModError*) {
     return MOD_OK;
 }
 
 MOD_EXPORT ModResult mod_shutdown(ModError*) {
+    if (s_attDrawHook) {
+        mods::hook::detach(svc_hook, s_attDrawHook);
+        s_attDrawHook = 0;
+    }
     return MOD_OK;
 }
 
