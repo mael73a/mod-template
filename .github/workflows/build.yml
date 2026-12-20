@@ -50,12 +50,14 @@ jobs:
       - name: Configure CMake
         shell: bash
         run: |
-          cat dusklight/sdk/include/mods/svc/hook.h || true
           args=(-G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo ${{matrix.cmake_args}})
           cmake -B build "${args[@]}"
 
       - name: Build
-        run: cmake --build build --parallel
+        shell: bash
+        run: |
+          cat dusklight/sdk/include/mods/svc/hook.h || true
+          cmake --build build --parallel
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
