@@ -1,3 +1,5 @@
+#include <cmath>
+
 #include "mods/service.hpp"
 #include "mods/svc/hook.h"
 #include "mods/svc/log.h"
@@ -11,8 +13,6 @@
 #include "JSystem/J3DGraphBase/J3DDrawBuffer.h"
 #include "m_Do/m_Do_ext.h"
 #include "m_Do/m_Do_mtx.h"
-
-#include <cmath>
 
 DEFINE_MOD();
 
