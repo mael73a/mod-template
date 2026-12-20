@@ -3,7 +3,7 @@
 #endif
 
 #include "mods/service.hpp"
-#include "mods/svc/hook.h"
+#include "mods/svc/hook.hpp"
 #include "mods/svc/log.h"
 
 #include "d/actor/d_a_player.h"
@@ -19,6 +19,8 @@ DEFINE_MOD();
 
 IMPORT_SERVICE(LogService, svc_log);
 IMPORT_SERVICE(HookService, svc_hook);
+
+DEFINE_HOOK(&dAttention_c::Draw, AttDraw);
 
 static s16 s_triAngle = 0;
 
@@ -91,11 +93,8 @@ static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isAi
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
 }
 
-using AttDrawFn = void (*)(dAttention_c*);
-static AttDrawFn s_origAttDraw = nullptr;
-static HookHandle s_attHookHandle = 0;
-
-static void onAttentionDraw(dAttention_c* att) {
+static void onAttentionDrawPre(void* args, void*, int* skipOriginal) {
+    dAttention_c* att = mods::arg<dAttention_c*>(args, 0);
     if (att == nullptr) return;
 
     // 1. Reemplaza la flecha de Z/L por los 3 triángulos del Zarpa
@@ -104,6 +103,7 @@ static void onAttentionDraw(dAttention_c* att) {
         if (target != nullptr) {
             const bool isEnemy = (fopAcM_IsActor(target) && target->group == fopAc_ENEMY_e);
             drawClawshotTriangles(target->attention_info.position, isEnemy, false);
+            *skipOriginal = 1; // Oculta la flecha normal del juego
             return;
         }
     }
@@ -120,24 +120,15 @@ static void onAttentionDraw(dAttention_c* att) {
         );
         drawClawshotTriangles(aimPos, false, true);
     }
-
-    if (s_origAttDraw != nullptr) {
-        s_origAttDraw(att);
-    }
 }
 
 extern "C" {
 
 MOD_EXPORT ModResult mod_initialize(ModError*) {
-    auto fnPtr = &dAttention_c::Draw;
-    void* targetAddr = *reinterpret_cast<void**>(&fnPtr);
-
-    if (svc_hook->add_hook(mod_ctx, targetAddr, reinterpret_cast<void*>(onAttentionDraw),
-                           reinterpret_cast<void**>(&s_origAttDraw), &s_attHookHandle) != MOD_OK) {
+    if (mods::hook::add_pre<AttDraw>(onAttentionDrawPre) != MOD_OK) {
         svc_log->error(mod_ctx, "Error al enganchar dAttention_c::Draw");
         return MOD_ERROR;
     }
-
     svc_log->info(mod_ctx, "Clawshot Reticle & Aim hook active");
     return MOD_OK;
 }
@@ -147,10 +138,7 @@ MOD_EXPORT ModResult mod_update(ModError*) {
 }
 
 MOD_EXPORT ModResult mod_shutdown(ModError*) {
-    if (s_attHookHandle != 0) {
-        svc_hook->remove_hook(mod_ctx, s_attHookHandle);
-        s_attHookHandle = 0;
-    }
+    mods::hook::uninstall<AttDraw>();
     return MOD_OK;
 }
 
