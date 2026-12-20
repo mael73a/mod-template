@@ -56,7 +56,8 @@ jobs:
       - name: Build
         shell: bash
         run: |
-          cat dusklight/sdk/include/mods/svc/hook.h || true
+          cat dusklight/include/d/d_meter2.h || true
+          cat dusklight/include/m_Do/m_Do_lib.h || true
           cmake --build build --parallel
 
       - name: Upload artifact
