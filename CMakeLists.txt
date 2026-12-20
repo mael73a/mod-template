@@ -26,7 +26,3 @@ add_mod(my_mod
         OVERLAY_DIR overlay
         TEXTURES_DIR textures
 )
-
-if (MSVC)
-    target_compile_options(my_mod PRIVATE /permissive)
-endif ()
