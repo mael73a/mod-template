@@ -1,3 +1,7 @@
+#ifndef NULL
+#define NULL nullptr
+#endif
+
 #include "mods/service.hpp"
 #include "mods/svc/hook.h"
 #include "mods/svc/log.h"
