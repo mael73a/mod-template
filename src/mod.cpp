@@ -93,9 +93,11 @@ static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isAi
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
 }
 
-static void onAttentionDrawPre(void* args, void*, int* skipOriginal) {
+static HookAction onAttentionDrawPre(ModContext*, void* args, void*, void*) {
     dAttention_c* att = mods::arg<dAttention_c*>(args, 0);
-    if (att == nullptr) return;
+    if (att == nullptr) {
+        return HOOK_CONTINUE;
+    }
 
     // 1. Reemplaza la flecha de Z/L por los 3 triángulos del Zarpa
     if (att->LockonTruth()) {
@@ -103,8 +105,7 @@ static void onAttentionDrawPre(void* args, void*, int* skipOriginal) {
         if (target != nullptr) {
             const bool isEnemy = (fopAcM_IsActor(target) && target->group == fopAc_ENEMY_e);
             drawClawshotTriangles(target->attention_info.position, isEnemy, false);
-            *skipOriginal = 1; // Oculta la flecha normal del juego
-            return;
+            return HOOK_SKIP_ORIGINAL; // Oculta la flecha normal del juego
         }
     }
 
@@ -120,13 +121,15 @@ static void onAttentionDrawPre(void* args, void*, int* skipOriginal) {
         );
         drawClawshotTriangles(aimPos, false, true);
     }
+
+    return HOOK_CONTINUE;
 }
 
 extern "C" {
 
 MOD_EXPORT ModResult mod_initialize(ModError*) {
     if (mods::hook::add_pre<AttDraw>(onAttentionDrawPre) != MOD_OK) {
-        svc_log->error(mod_ctx, "Error al enganchar dAttention_c::Draw");
+        svc_log->error(mod_ctx, "Error al instalar el hook de dAttention_c::Draw");
         return MOD_ERROR;
     }
     svc_log->info(mod_ctx, "Clawshot Reticle & Aim hook active");
