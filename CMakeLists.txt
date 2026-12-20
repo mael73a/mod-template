@@ -27,3 +27,6 @@ add_mod(my_mod
         TEXTURES_DIR textures
 )
 
+if (MSVC)
+    target_compile_options(my_mod PRIVATE /FIutility /FIlist)
+endif ()
