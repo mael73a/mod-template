@@ -21,12 +21,10 @@ IMPORT_SERVICE(HookService, svc_hook);
 
 static f32 s_triAngle = 0.0f;
 
-// Dibuja los 3 triángulos estilo Zarpa alrededor del objetivo fijado con Z/L
 static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isHookable) {
     s_triAngle += 0.05f;
     if (s_triAngle > 6.2831853f) s_triAngle -= 6.2831853f;
 
-    // Color dinámico: Rojo/Naranja para enemigos, Azul/Verde para NPCs/objetos
     GXColor triColor;
     if (isEnemy) {
         triColor = { 255, 45, 35, 230 };
@@ -36,7 +34,6 @@ static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isHo
         triColor = { 40, 210, 255, 230 };
     }
 
-    // Proyectar los 3 triángulos apuntando hacia el centro del objetivo (120 grados entre sí)
     const f32 radius = 26.0f + 4.0f * std::sin(s_triAngle * 2.0f);
     const f32 triSize = 14.0f;
 
@@ -54,7 +51,6 @@ static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isHo
     GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
     GXSetCullMode(GX_CULL_NONE);
 
-    // Matriz orientada hacia la cámara
     Mtx viewMtx;
     MTXCopy(j3dSys.getViewMtx(), viewMtx);
     Mtx invRot;
@@ -69,15 +65,13 @@ static void drawClawshotTriangles(const cXyz& targetPos, bool isEnemy, bool isHo
     GXLoadPosMtxImm(finalMtx, GX_PNMTX0);
 
     for (int i = 0; i < 3; i++) {
-        const f32 angle = s_triAngle + (i * 2.0943951f); // 120 grados
+        const f32 angle = s_triAngle + (i * 2.0943951f);
         const f32 cosA = std::cos(angle);
         const f32 sinA = std::sin(angle);
 
-        // Punta interior mirando al centro
         const f32 tipX = cosA * radius;
         const f32 tipY = sinA * radius;
 
-        // Base exterior del triángulo
         const f32 baseDist = radius + triSize;
         const f32 perpX = -sinA * (triSize * 0.65f);
         const f32 perpY =  cosA * (triSize * 0.65f);
@@ -111,7 +105,7 @@ MOD_EXPORT ModResult mod_update(ModError*) {
         return MOD_OK;
     }
 
-    // 1. Detectar objetivo fijado con Z/L
+    // 1. Dibujar los 3 triángulos del Zarpa al fijar objetivo con Z/L
     if (att->LockonTruth()) {
         fopAc_ac_c* target = att->LockonTarget(0);
         if (target != nullptr) {
@@ -121,11 +115,12 @@ MOD_EXPORT ModResult mod_update(ModError*) {
         }
     }
 
-    // 2. Activar mira del Zarpa al apuntar en primera persona con Arco o Tirachinas
-    const u8 equipItem = alink->getSelectItemNo();
-    const bool isBowOrSlingshot = (equipItem == dItemNo_BOW_e || equipItem == dItemNo_PACHINKO_e);
-    if (isBowOrSlingshot && alink->checkSubjectMode()) {
-        // Proyectar retícula en el centro de mira de Link
+    // 2. Mira del Zarpa al apuntar en primera persona con Arco o Tirachinas
+    const bool isAimingBowOrSlingshot =
+        (alink->mProcID == daAlink_c::PROC_BOW_SUBJECT) ||
+        (alink->mProcID == daAlink_c::PROC_PACHINKO_SUBJECT);
+
+    if (isAimingBowOrSlingshot) {
         const f32 yawRad = alink->shape_angle.y * (3.14159265f / 32768.0f);
         const f32 pitchRad = alink->mBodyAngle.x * (3.14159265f / 32768.0f);
         const f32 dist = 400.0f;
