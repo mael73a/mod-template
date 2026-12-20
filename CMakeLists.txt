@@ -28,5 +28,5 @@ add_mod(my_mod
 )
 
 if (MSVC)
-    target_compile_options(my_mod PRIVATE /FIutility /FIlist)
+    target_compile_options(my_mod PRIVATE /permissive)
 endif ()
