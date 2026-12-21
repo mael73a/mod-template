@@ -21,7 +21,7 @@ IMPORT_SERVICE(LogService, svc_log);
 IMPORT_SERVICE(HookService, svc_hook);
 
 DEFINE_HOOK(&dAttention_c::Draw, AttDraw);
-DEFINE_HOOK(&dMeter2_c::draw, MeterDraw);
+DEFINE_HOOK(&dMeter2_c::_draw, MeterDraw);
 
 static s16 s_triAngle = 0;
 
@@ -41,7 +41,6 @@ static void drawClawshotTriangles2D(f32 centerX, f32 centerY, bool isEnemy, bool
     const f32 radius = 22.0f + 3.5f * cM_ssin(s_triAngle * 2);
     const f32 triSize = 13.0f;
 
-    // Configurar proyección ortográfica 2D estándar del juego (608x448)
     Mtx44 ortho;
     C_MTXOrtho(ortho, 0.0f, 448.0f, 0.0f, 608.0f, -1.0f, 1.0f);
     GXSetProjection(ortho, GX_ORTHOGRAPHIC);
@@ -137,7 +136,7 @@ MOD_EXPORT ModResult mod_initialize(ModError*) {
         return MOD_ERROR;
     }
     if (mods::hook::add_post<MeterDraw>(onMeterDrawPost) != MOD_OK) {
-        svc_log->error(mod_ctx, "Error hook dMeter2_c::draw");
+        svc_log->error(mod_ctx, "Error hook dMeter2_c::_draw");
         return MOD_ERROR;
     }
     svc_log->info(mod_ctx, "Clawshot Reticle 2D HUD active");
